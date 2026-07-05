@@ -96,6 +96,12 @@ const jsonLd =
     <link rel="icon" type="image/png" href="/favicon-32.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="canonical" href={canonicalUrl.toString()} />
+    <link
+      rel="alternate"
+      type="application/rss+xml"
+      title="Çağatay Üresin Blog RSS Feed"
+      href={new URL("/rss.xml", site).toString()}
+    />
     <meta name="description" content={description} />
     <meta name="author" content="Çağatay Üresin" />
     {tags.length > 0 && <meta name="keywords" content={tags.join(", ")} />}

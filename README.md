@@ -21,6 +21,7 @@
   </a>
   <img alt="Astro" src="https://img.shields.io/badge/Astro-static_site-BC52EE?style=flat-square&logo=astro&logoColor=white" />
   <img alt="Kubernetes" src="https://img.shields.io/badge/deploy-K3s_%2B_Keel-326CE5?style=flat-square&logo=kubernetes&logoColor=white" />
+  <img alt="SonarQube" src="https://sonarcloud.io/api/project_badges/measure?project=cagatayuresin_portfolio&metric=sqale_rating"/>
 </p>
 
 Static portfolio and technical blog built with Astro, packaged as a Docker

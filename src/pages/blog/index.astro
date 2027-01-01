@@ -2,6 +2,9 @@
 import { getCollection } from "astro:content";
 import Base from "../../layouts/Base.astro";
 import PostCard from "../../components/PostCard.astro";
+import Icon from "../../components/Icon.astro";
+import BackToTop from "../../components/BackToTop.astro";
+import { pageSize } from "../../lib/blog";
 
 const posts = (await getCollection("blog", ({ data }) => !data.draft)).sort(
   (a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf()
@@ -9,6 +12,14 @@ const posts = (await getCollection("blog", ({ data }) => !data.draft)).sort(
 
 const fmt = (d: Date) =>
   d.toLocaleDateString("en-US", { day: "numeric", month: "long", year: "numeric" });
+
+const counts = new Map<string, number>();
+for (const post of posts) {
+  for (const tag of new Set(post.data.tags)) counts.set(tag, (counts.get(tag) ?? 0) + 1);
+}
+const topics = [...counts].sort(([a, n], [b, m]) => m - n || a.localeCompare(b));
+const extra = topics.slice(5).sort(([a], [b]) => a.localeCompare(b));
+const pages = Math.ceil(posts.length / pageSize);
 ---
 
 <Base
@@ -16,11 +27,38 @@ const fmt = (d: Date) =>
   description="Technical notes by Çağatay Üresin on Kubernetes, GitOps, DevOps, self-hosted infrastructure, automation, and AI integrations."
   canonicalPath="/blog"
 >
-  <section class="container" style="padding-top:48px">
-    <h1 style="letter-spacing:-0.02em">Blog</h1>
-    <p class="card-desc" style="margin-bottom:28px">
-      Notes on DevOps, Kubernetes, and AI.
-    </p>
+  <section class="container container-wide archive" data-blog>
+    <div class="heading">
+      <h1>Blog</h1>
+      <a href="/rss.xml"><Icon name="rss" size={17} /> RSS</a>
+    </div>
+    <p class="card-desc">Notes on Kubernetes, Python, automation, and AI.</p>
+    <div data-tools hidden>
+      <label class="search">
+        <Icon name="search" size={19} />
+        <input type="search" aria-label="Search titles, descriptions, and tags" placeholder="Search posts and tags" />
+      </label>
+      <div class="topics" role="group" aria-label="Filter by tag">
+        <button data-topic="">All</button>
+        {topics.slice(0, 5).map(([tag, n]) => (
+          <button data-topic={tag}>{tag} <span>{n}</span></button>
+        ))}
+        {extra.length > 0 && (
+          <details>
+            <summary><span>More tags</span> <Icon name="chevron-down" size={16} /></summary>
+            <div class="more">
+              {extra.map(([tag, n]) => (
+                <button data-topic={tag}>{tag} <span>{n}</span></button>
+              ))}
+            </div>
+          </details>
+        )}
+      </div>
+      <div class="results">
+        <span role="status" aria-live="polite"></span>
+        <button data-reset hidden>Clear filters</button>
+      </div>
+    </div>
     <div class="card-grid">
       {
         posts.map((p) => (
@@ -35,5 +73,91 @@ const fmt = (d: Date) =>
         ))
       }
     </div>
+    <nav aria-label="Blog pages" hidden>
+      <a data-page="prev" aria-label="Previous page"><Icon name="arrow-left" /></a>
+      {Array.from({ length: pages }, (_, i) => (
+        <a data-page={i + 1} aria-label={`Page ${i + 1}`}>{i + 1}</a>
+      ))}
+      <a data-page="next" aria-label="Next page"><Icon name="arrow-right" /></a>
+    </nav>
   </section>
+  <BackToTop />
 </Base>
+
+<script>
+  import { setupBlog } from "../../lib/blog";
+  setupBlog(document.querySelector<HTMLElement>("[data-blog]")!);
+</script>
+
+<style>
+  .archive { padding-top: 38px; max-width: 1000px; }
+  .heading, .results, .topics, .more, .search, nav {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .heading, .results { justify-content: space-between; }
+  h1 { margin: 0; letter-spacing: -0.03em; font-size: 2.25rem; }
+  .heading a, summary { display: inline-flex; align-items: center; gap: 6px; font-size: .9rem; }
+  .search {
+    margin: 24px 0 14px;
+    padding: 0 15px;
+    border: 1px solid var(--border);
+    background: var(--bg-soft);
+    border-radius: 12px;
+    color: var(--text-soft);
+  }
+  .search:focus-within { outline: 2px solid var(--accent); }
+  input {
+    width: 100%;
+    min-width: 0;
+    padding: 12px 2px;
+    font: inherit;
+    background: transparent;
+    color: var(--text);
+    border: none;
+    outline: none;
+  }
+  input::placeholder { color: var(--text-soft); }
+  .topics, .more, nav { flex-wrap: wrap; }
+  button, summary, nav a {
+    cursor: pointer;
+    background: none;
+    font: inherit;
+    font-size: .85rem;
+    font-weight: 500;
+    color: var(--text-soft);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 6px 13px;
+  }
+  button span { margin-left: 4px; font-size: .78rem; }
+  button:hover, nav a:hover, summary:hover { border-color: var(--accent); text-decoration: none; }
+  [aria-pressed=true], [aria-current=page], summary.selected {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+    color: color-mix(in srgb, var(--accent) 80%, var(--text));
+  }
+  details[open] { width: 100%; }
+  summary { list-style: none; }
+  summary::-webkit-details-marker { display: none; }
+  details[open] summary :global(.icon) { transform: rotate(180deg); }
+  .more { padding: 12px 0; }
+  .results { margin-top: 12px; min-height: 36px; font-size: .86rem; color: var(--text-soft); }
+  [data-reset] { border: none; color: var(--accent); padding-right: 0; white-space: nowrap; }
+  [data-reset]:hover { text-decoration: underline; }
+  .card-grid { margin-top: 12px; gap: 24px; }
+  @media (max-width: 460px) {
+    .archive { padding-top: 22px; }
+    .search { margin: 16px 0 12px; }
+    .topics, .more { gap: 6px; }
+    .topics button, summary { font-size: .8rem; padding: 6px 10px; }
+    .card-desc { text-wrap: balance; }
+  }
+  @media (min-width: 760px) {
+    .card-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  nav { justify-content: center; margin-top: 32px; }
+  nav a { display: grid; place-items: center; width: 42px; height: 42px; padding: 0; border-radius: 12px; }
+  [hidden] { display: none; }
+</style>

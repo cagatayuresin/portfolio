@@ -8,10 +8,11 @@ const home = page("index.html");
 const list = page("blog/index.html");
 const rss = read("rss.xml");
 const sitemap = read("sitemap-0.xml");
-const posts = [...list.querySelectorAll("a.post-card")];
+const posts = [...list.querySelectorAll(".post-card .card-title a")];
 assert.ok(posts.length > 0);
-assert.equal(home.querySelector("a.post-card").href, posts[0].href);
-for (const link of posts) {
+assert.equal(home.querySelector(".post-card .card-title a").href, posts[0].href);
+assert.equal(posts.length, new JSDOM(rss, { contentType: "text/xml" }).window.document.querySelectorAll("item").length);
+for (const [index, link] of posts.entries()) {
   const path = link.getAttribute("href").replace(/\/$/, "");
   const post = page(path.slice(1) + "/index.html");
   const canonical = "https://cagatayuresin.com" + path + "/";
@@ -20,6 +21,16 @@ for (const link of posts) {
   assert.equal(article["@type"], "Article");
   assert.equal(article.headline, post.querySelector("h1").textContent);
   assert.equal(post.querySelectorAll("h1").length, 1);
+  for (const [rel, next] of [["prev", index + 1], ["next", index - 1]]) {
+    const adjacent = post.querySelector(`article nav a[rel="${rel}"]`);
+    assert.equal(adjacent?.href, posts[next] ? posts[next].href + "/" : undefined);
+  }
+  for (const section of post.querySelectorAll(".contents a")) {
+    assert.ok(post.getElementById(decodeURIComponent(section.hash.slice(1))), section.href);
+  }
+  for (const tag of post.querySelectorAll(".topics .tag")) {
+    assert.equal(tag.href, "/blog/?tag=" + encodeURIComponent(tag.textContent));
+  }
   assert.ok(rss.includes(canonical) && sitemap.includes(canonical), path);
   const cover = post.querySelector("img.post-cover");
   assert.ok(cover.alt && existsSync("dist" + cover.src), path);

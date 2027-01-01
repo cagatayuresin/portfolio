@@ -13,7 +13,7 @@ interface Props {
 const { href, title, description, date, tags = [], cover = null } = Astro.props;
 ---
 
-<a href={href} class="card post-card">
+<article class="card post-card">
   {
     cover && (
       <div class="post-card-cover">
@@ -22,17 +22,17 @@ const { href, title, description, date, tags = [], cover = null } = Astro.props;
     )
   }
   <div class="post-card-body">
-    <h3 class="card-title">{title}</h3>
+    <h2 class="card-title"><a href={href}>{title}</a></h2>
     {description && <p class="card-desc">{description}</p>}
     {
       (date || tags.length > 0) && (
         <div class="meta">
-          {date && <span>{date}</span>}
+          {date && <span class="post-date">{date}</span>}
           {tags.map((t) => (
-            <span class="tag">{t}</span>
+            <a class="tag" href={`/blog/?tag=${encodeURIComponent(t)}`}>{t}</a>
           ))}
         </div>
       )
     }
   </div>
-</a>
+</article>

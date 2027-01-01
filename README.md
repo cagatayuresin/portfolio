@@ -50,6 +50,11 @@ image, and deployed to K3s with automated image updates through Keel.
 - SEO-ready article pages with canonical URLs, Open Graph, Twitter cards,
   image alt text, article metadata, JSON-LD, sitemap, and `robots.txt`
 - Blog cover images shown on the home page, blog listing, and article pages
+- Six posts per page with search across titles, descriptions, and tags.
+  Share a filtered view with a URL such as `/blog/?tag=python&q=metrics`.
+  Without JavaScript, the archive shows all published posts.
+- Reading time, section links for posts with at least three level-two
+  headings, older and newer post links, and a back-to-top button
 - Project pages generated from GitHub repositories and README content
 - Copy buttons for code blocks in blog posts and project README pages
 - CV page with local Tabler SVG skill icons and readable skill labels

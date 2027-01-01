@@ -15,10 +15,10 @@
     "astro": "astro"
   },
   "dependencies": {
-    "@astrojs/rss": "^4.0.19",
-    "@astrojs/sitemap": "^3.7.3",
+    "@astrojs/rss": "^4.0.20",
+    "@astrojs/sitemap": "^3.7.8",
     "@fontsource-variable/inter": "^5.2.8",
-    "@tabler/icons": "^3.44.0",
+    "@tabler/icons": "^3.64.0",
     "astro": "^7.5.8",
     "marked": "^18.4.5",
     "sanitize-html": "^2.19.0"

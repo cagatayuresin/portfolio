@@ -1,35 +1,144 @@
-name: Build and Push
+name: Portfolio CI
 
 on:
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
   schedule:
-    # Daily rebuild so new GitHub repos show up even without a push
     - cron: "0 6 * * *"
-  workflow_dispatch: {}
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: portfolio-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  build:
+  quality:
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      packages: write
+    timeout-minutes: 12
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit
+      - run: npm run check
+      - run: npm test
+      - name: Coverage summary
+        if: always()
+        run: |
+          node -e 'const {total} = require("./coverage/coverage-summary.json")
+            for (const key of ["lines","branches","functions","statements"])
+              console.log("- " + key + " **" + total[key].pct + "%**")' >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: coverage
+          path: coverage/
+          retention-days: 14
+      - run: npm audit --audit-level=moderate
+      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        if: github.event_name == 'pull_request'
+        with:
+          fail-on-severity: moderate
 
-      - uses: docker/login-action@v3
+  sonar:
+    # SonarQube Cloud Automatic Analysis posts a GitHub check on main.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      checks: read
+      contents: read
+    steps:
+      - name: Verify SonarQube Cloud check for this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for attempt in {1..36}; do
+            status=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/check-runs?app_id=12526&per_page=100" \
+              --jq '[.check_runs[] | select(.app.id == 12526 and .name == "SonarCloud Code Analysis")][0].conclusion // "pending"')
+            case "$status" in
+              success) exit 0 ;;
+              pending) sleep 15 ;;
+              *) echo "::error::SonarQube Cloud check concluded $status"; exit 1 ;;
+            esac
+          done
+          echo "::error::Missing SonarQube Cloud result for $GITHUB_SHA"
+          exit 1
+
+  image:
+    needs: quality
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      IMAGE: ghcr.io/cagatayuresin/portfolio
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: aquasecurity/setup-trivy@81e514348e19b6112ce2a7e3ecbafe19c1e1f567 # v0.3.1
+        with:
+          version: v0.77.0
+      - name: Scan source and locked dependencies
+        run: trivy fs --scanners vuln,secret --severity HIGH,CRITICAL --exit-code 1 --no-progress .
+      - name: Build and validate static pages
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          PUBLIC_GA_ID: ${{ vars.PUBLIC_GA_ID }}
+        run: |
+          docker build --pull --secret id=github_token,env=GITHUB_TOKEN \
+            --build-arg CI=true --build-arg PUBLIC_GA_ID -t "$IMAGE:$GITHUB_SHA" .
+      - name: Scan runtime image
+        run: trivy image --image-src docker --scanners vuln,secret --severity HIGH,CRITICAL --exit-code 1 --no-progress "$IMAGE:$GITHUB_SHA"
+      - name: Smoke test Nginx
+        run: |
+          docker run -d --name portfolio-test -p 127.0.0.1:8080:80 "$IMAGE:$GITHUB_SHA"
+          trap 'docker rm -f portfolio-test' EXIT
+          docker exec portfolio-test nginx -t
+          curl --retry 5 --retry-connrefused -fsS http://127.0.0.1:8080/ -o /dev/null
+          curl -fsS http://127.0.0.1:8080/blog/ -o /dev/null
+          curl -fsS http://127.0.0.1:8080/rss.xml -o /dev/null
+          test "$(curl -sS -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/missing-check)" = 404
+      - name: Save the tested image
+        if: github.ref == 'refs/heads/main'
+        run: docker save "$IMAGE:$GITHUB_SHA" -o "$RUNNER_TEMP/portfolio.tar"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: github.ref == 'refs/heads/main'
+        with:
+          name: portfolio-image
+          path: ${{ runner.temp }}/portfolio.tar
+          retention-days: 1
+          overwrite: true
+
+  publish:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: [image, sonar]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      packages: write
+    env:
+      IMAGE: ghcr.io/cagatayuresin/portfolio
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: portfolio-image
+      - run: docker load -i portfolio.tar
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-
-      - uses: docker/build-push-action@v6
-        with:
-          context: .
-          push: true
-          # GITHUB_TOKEN'ı build-arg olarak geç: repolar API'den sorunsuz çekilsin
-          build-args: |
-            GITHUB_TOKEN=${{ secrets.GITHUB_TOKEN }}
-          tags: |
-            ghcr.io/cagatayuresin/portfolio:latest
-            ghcr.io/cagatayuresin/portfolio:${{ github.sha }}
+          password: ${{ github.token }}
+      - name: Publish the tested image
+        run: |
+          docker push "$IMAGE:$GITHUB_SHA"
+          docker tag "$IMAGE:$GITHUB_SHA" "$IMAGE:latest"
+          docker push "$IMAGE:latest"

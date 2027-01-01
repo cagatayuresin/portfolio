@@ -1,8 +1,9 @@
-node_modules
-dist
-.git
-.github
-k8s
-.vscode
-*.md
-!src/content/**/*.md
+*
+!package.json
+!package-lock.json
+!tsconfig.json
+!astro.config.mjs
+!nginx.conf
+!public/
+!src/
+!scripts/check-site.mjs

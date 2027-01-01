@@ -1,0 +1,50 @@
+---
+import { measurementId } from "../lib/analytics";
+
+const id = measurementId(import.meta.env.PUBLIC_GA_ID);
+---
+{id && (
+  <div data-analytics={id}>
+    <button type="button" data-settings hidden>Cookie settings</button>
+    <section hidden aria-label="Analytics preferences">
+      <p>May I use Google Analytics cookies to learn which pages people read?</p>
+      <button type="button" data-accept>Accept</button>
+      <button type="button" data-decline>Decline</button>
+    </section>
+  </div>
+)}
+
+<script>
+  import { setupAnalytics } from "../lib/analytics";
+  const panel = document.querySelector<HTMLElement>("[data-analytics]");
+  if (panel) setupAnalytics(panel);
+</script>
+
+<style>
+  section {
+    position: fixed;
+    z-index: 20;
+    bottom: 1rem;
+    right: 1rem;
+    width: min(24rem, calc(100vw - 2rem));
+    padding: 1rem;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: 0 4px 24px #0002;
+    color: var(--text);
+    font-size: 0.95rem;
+  }
+  section p { margin: 0 0 0.75rem; }
+  button {
+    cursor: pointer;
+    background: var(--accent-soft);
+    color: var(--text);
+    border: 1px solid var(--border);
+    padding: 0.45rem 0.85rem;
+    border-radius: 8px;
+    font: inherit;
+  }
+  button + button { margin-left: 0.5rem; }
+  [data-settings] { background: transparent; color: var(--text-soft); }
+</style>

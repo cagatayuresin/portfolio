@@ -1,7 +1,6 @@
 ---
 import Base from "../../layouts/Base.astro";
-import { getRepos } from "../../lib/github";
-import { marked } from "marked";
+import { getRepos, getReadme } from "../../lib/github";
 
 // Her repo için /projects/<repo-adı> sayfası üret
 export async function getStaticPaths() {
@@ -14,26 +13,7 @@ export async function getStaticPaths() {
 
 const { repo } = Astro.props;
 
-// Repo README'sini çek ve Markdown'ı HTML'e çevir
-let readmeHtml = "";
-try {
-  const token = import.meta.env.GITHUB_TOKEN ?? process.env.GITHUB_TOKEN;
-  const headers: Record<string, string> = {
-    Accept: "application/vnd.github.raw+json",
-  };
-  if (token) headers.Authorization = `Bearer ${token}`;
-
-  const res = await fetch(
-    `https://api.github.com/repos/cagatayuresin/${repo.name}/readme`,
-    { headers }
-  );
-  if (res.ok) {
-    const md = await res.text();
-    readmeHtml = await marked.parse(md);
-  }
-} catch {
-  readmeHtml = "";
-}
+const readmeHtml = await getReadme(repo.name).catch(() => "");
 
 const fmt = (s: string) =>
   new Date(s).toLocaleDateString("en-US", {
@@ -64,10 +44,10 @@ const fmt = (s: string) =>
     </div>
 
     <div class="meta" style="margin-bottom:8px">
-      <a href={repo.html_url} target="_blank">Open on GitHub →</a>
+      <a href={repo.html_url} target="_blank" rel="noopener noreferrer">Open on GitHub →</a>
       {
         repo.homepage && (
-          <a href={repo.homepage} target="_blank">
+          <a href={repo.homepage} target="_blank" rel="noopener noreferrer">
             Live demo →
           </a>
         )

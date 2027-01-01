@@ -199,8 +199,29 @@ button:focus-visible {
   grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
 }
 .post-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
   overflow: hidden;
   padding: 0;
+}
+.post-card[hidden] { display: none; }
+.post-card .card-title a { color: inherit; }
+.post-card .card-title a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.post-card .card-title a:focus-visible::after {
+  outline: 3px solid var(--accent);
+  outline-offset: -3px;
+  border-radius: var(--radius);
+}
+.post-card .tag { position: relative; }
+.post-card .tag:hover, .prose .tag:hover {
+  text-decoration: none;
+  box-shadow: inset 0 0 0 1px currentColor;
 }
 .post-card-cover {
   aspect-ratio: 16 / 9;
@@ -216,10 +237,16 @@ button:focus-visible {
 }
 .post-card-body {
   padding: 18px 20px 20px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
 }
 .post-card .meta {
-  margin-top: 14px;
+  margin-top: auto;
+  padding-top: 16px;
+  gap: 6px;
 }
+.post-date { width: 100%; margin-bottom: 4px; }
 
 /* ---------- Meta / Tags ---------- */
 .meta {

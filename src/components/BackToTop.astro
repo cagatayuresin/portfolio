@@ -1,0 +1,43 @@
+---
+import Icon from "./Icon.astro";
+---
+
+<a href="#top" aria-label="Back to top" title="Back to top" data-top hidden>
+  <Icon name="arrow-up" size={22} />
+</a>
+
+<script>
+  const link = document.querySelector<HTMLAnchorElement>("[data-top]")!;
+  const update = () => { link.hidden = window.scrollY < 500; };
+  window.addEventListener("scroll", update, { passive: true });
+  window.addEventListener("pageshow", update);
+  update();
+</script>
+
+<style>
+  a:not([hidden]) {
+    display: grid;
+    place-items: center;
+    position: fixed;
+    right: max(16px, env(safe-area-inset-right));
+    bottom: calc(20px + env(safe-area-inset-bottom));
+    width: 44px;
+    height: 44px;
+    z-index: 10;
+    color: var(--accent);
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 50%;
+    box-shadow: 0 4px 16px #0002;
+  }
+  a:hover { border-color: var(--accent); }
+  @media (max-width: 700px) {
+    a:not([hidden]) {
+      z-index: 51;
+      bottom: auto;
+      top: 24px;
+      box-shadow: none;
+    }
+  }
+  :global(body:has([data-analytics] section:not([hidden]))) a:not([hidden]) { display: none; }
+</style>

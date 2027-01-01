@@ -1,18 +1,27 @@
 ---
 import { getCollection, render } from "astro:content";
 import Base from "../../layouts/Base.astro";
+import Icon from "../../components/Icon.astro";
+import BackToTop from "../../components/BackToTop.astro";
 
 // Her blog yazısı için /blog/<slug> sayfası üret
 export async function getStaticPaths() {
-  const posts = await getCollection("blog", ({ data }) => !data.draft);
-  return posts.map((post) => ({
+  const posts = (await getCollection("blog", ({ data }) => !data.draft))
+    .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
+  const neighbor = (index: number) => {
+    const post = posts[index];
+    return post && { href: `/blog/${post.id}/`, title: post.data.title };
+  };
+  return posts.map((post, i) => ({
     params: { slug: post.id },
-    props: { post },
+    props: { post, older: neighbor(i + 1), newer: neighbor(i - 1) },
   }));
 }
 
-const { post } = Astro.props;
-const { Content } = await render(post);
+const { post, older, newer } = Astro.props;
+const { Content, headings } = await render(post);
+const sections = headings.filter(h => h.depth === 2);
+const minutes = Math.max(1, Math.ceil((post.body?.match(/\S+/g)?.length ?? 0) / 220));
 const updatedDate = (post.data as { updatedDate?: Date }).updatedDate;
 const modifiedDate = updatedDate instanceof Date ? updatedDate : post.data.pubDate;
 const cover = post.data.cover
@@ -38,11 +47,15 @@ const fmt = (d: Date) =>
   tags={post.data.tags}
 >
   <article class="container prose">
-    <a href="/blog" class="back-link">← All posts</a>
+    <a href="/blog/" class="back-link">← All posts</a>
     <h1>{post.data.title}</h1>
-    <div class="meta" style="margin-bottom:8px">
-      <span>{fmt(post.data.pubDate)}</span>
-      {post.data.tags.map((t) => <span class="tag">{t}</span>)}
+    <div class="meta">
+      <time datetime={post.data.pubDate.toISOString()}>{fmt(post.data.pubDate)}</time>
+      <span>·</span>
+      <span>{minutes} min read</span>
+    </div>
+    <div class="meta topics">
+      {post.data.tags.map((t) => <a class="tag" href={`/blog/?tag=${encodeURIComponent(t)}`}>{t}</a>)}
     </div>
     {
       post.data.cover && (
@@ -55,7 +68,63 @@ const fmt = (d: Date) =>
         />
       )
     }
-    <!-- Markdown renders to HTML here; code blocks are highlighted by Shiki -->
+    {sections.length >= 3 && (
+      <details class="contents">
+        <summary>On this page <Icon name="chevron-down" size={18} /></summary>
+        <ol>
+          {sections.map(h => <li><a href={`#${h.slug}`}>{h.text}</a></li>)}
+        </ol>
+      </details>
+    )}
     <Content />
+    <nav aria-label="Browse posts">
+      {older && <a href={older.href} rel="prev">
+        <span><Icon name="arrow-left" size={17} /> Older post</span>{older.title}
+      </a>}
+      {newer && <a href={newer.href} rel="next">
+        <span>Newer post <Icon name="arrow-right" size={17} /></span>{newer.title}
+      </a>}
+    </nav>
   </article>
+  <BackToTop />
 </Base>
+
+<style>
+  .topics { margin: 12px 0; gap: 6px; }
+  .contents {
+    background: var(--bg-soft);
+    border-radius: 12px;
+    margin: 24px 0;
+    padding: 12px 18px;
+    font-size: .93rem;
+  }
+  summary {
+    cursor: pointer;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  summary::-webkit-details-marker { display: none; }
+  details[open] summary :global(.icon) { transform: rotate(180deg); }
+  ol { margin: 8px 0 0; padding-left: 20px; }
+  li { padding: 3px 0; }
+  article :global(h2[id]) { scroll-margin-top: 84px; }
+  nav {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    margin-top: 48px;
+    padding-top: 24px;
+    border-top: 1px solid var(--border);
+  }
+  nav a { color: var(--text); font-weight: 600; line-height: 1.45; }
+  nav a[rel=next] { grid-column: 2; text-align: right; }
+  nav span { display: flex; gap: 6px; align-items: center; color: var(--accent); font-size: .85rem; margin-bottom: 6px; }
+  nav a[rel=next] span { justify-content: flex-end; }
+  @media (max-width: 700px) {
+    article :global(h2[id]) { scroll-margin-top: 112px; }
+    nav { grid-template-columns: 1fr; gap: 24px; }
+    nav a[rel=next] { grid-column: 1; }
+  }
+</style>

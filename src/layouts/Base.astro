@@ -2,6 +2,7 @@
 import "../styles/global.css";
 import "@fontsource-variable/inter/wght.css";
 import Icon from "../components/Icon.astro";
+import Analytics from "../components/Analytics.astro";
 import checkIcon from "@tabler/icons/outline/check.svg?raw";
 import copyIcon from "@tabler/icons/outline/copy.svg?raw";
 
@@ -125,7 +126,7 @@ const jsonLd =
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={imageUrl.toString()} />
     <meta name="twitter:image:alt" content={image.alt} />
-    <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+    <script type="application/ld+json" set:html={JSON.stringify(jsonLd).replaceAll("<", "\\u003c")} />
     <title>{pageTitle}</title>
     <!-- Runs before paint to avoid a theme flash -->
     <script is:inline>
@@ -185,6 +186,7 @@ const jsonLd =
           </a>
         </div>
         <p>© {new Date().getFullYear()} Çağatay Üresin · Built with Astro</p>
+        <Analytics />
       </div>
     </footer>
 

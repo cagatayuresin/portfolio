@@ -12,7 +12,7 @@ A production-ready WordPress setup on K3s, with a Helm chart for fully automated
 
 [![Awesome](https://awesome.re/badge.svg)](https://awesome.re) [![Helm](https://img.shields.io/badge/Helm-v3-blue?logo=helm)](https://helm.sh) [![Kubernetes](https://img.shields.io/badge/Kubernetes-K3s-326CE5?logo=kubernetes)](https://k3s.io) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT) [![WordPress](https://img.shields.io/badge/WordPress-6.9.0-21759B?logo=wordpress)](https://wordpress.org)
 
-# Why K3s, and why this solution?
+## Why K3s, and why this solution?
 
 When it comes to deploying modern web applications, Kubernetes has become the industry standard. But setting up and running a full Kubernetes cluster can be complex and resource-heavy, especially for small and mid-sized projects. That's exactly where **K3s** comes in.
 

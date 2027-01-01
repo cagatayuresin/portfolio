@@ -14,14 +14,27 @@
     <img alt="Website" src="https://img.shields.io/badge/website-cagatayuresin.com-088395?style=flat-square" />
   </a>
   <a href="https://github.com/cagatayuresin/portfolio/actions/workflows/build.yaml">
-    <img alt="Build and Push" src="https://github.com/cagatayuresin/portfolio/actions/workflows/build.yaml/badge.svg" />
+    <img alt="Portfolio CI" src="https://github.com/cagatayuresin/portfolio/actions/workflows/build.yaml/badge.svg" />
   </a>
   <a href="https://github.com/users/cagatayuresin/packages/container/package/portfolio">
     <img alt="GHCR image" src="https://img.shields.io/badge/container-GHCR-088395?style=flat-square&logo=docker&logoColor=white" />
   </a>
   <img alt="Astro" src="https://img.shields.io/badge/Astro-static_site-BC52EE?style=flat-square&logo=astro&logoColor=white" />
   <img alt="Kubernetes" src="https://img.shields.io/badge/deploy-K3s_%2B_Keel-326CE5?style=flat-square&logo=kubernetes&logoColor=white" />
-  <img alt="SonarQube" src="https://sonarcloud.io/api/project_badges/measure?project=cagatayuresin_portfolio&metric=sqale_rating"/>
+  <a href="https://github.com/cagatayuresin/portfolio/security/code-scanning">
+    <img alt="CodeQL" src="https://github.com/cagatayuresin/portfolio/actions/workflows/github-code-scanning/codeql/badge.svg" />
+  </a>
+  <img alt="Minimum TypeScript coverage" src="https://img.shields.io/badge/coverage%20threshold-85%25-088395?style=flat-square" />
+</p>
+
+<p align="center">
+  <a href="https://sonarcloud.io/dashboard?id=cagatayuresin_portfolio">
+    <img alt="SonarQube Quality Gate" src="https://sonarcloud.io/api/project_badges/measure?project=cagatayuresin_portfolio&amp;metric=alert_status" />
+    <img alt="SonarQube Security" src="https://sonarcloud.io/api/project_badges/measure?project=cagatayuresin_portfolio&amp;metric=security_rating" />
+    <img alt="SonarQube Reliability" src="https://sonarcloud.io/api/project_badges/measure?project=cagatayuresin_portfolio&amp;metric=reliability_rating" />
+    <img alt="SonarQube Maintainability" src="https://sonarcloud.io/api/project_badges/measure?project=cagatayuresin_portfolio&amp;metric=sqale_rating" />
+    <img alt="SonarQube Vulnerabilities" src="https://sonarcloud.io/api/project_badges/measure?project=cagatayuresin_portfolio&amp;metric=vulnerabilities" />
+  </a>
 </p>
 
 Static portfolio and technical blog built with Astro, packaged as a Docker
@@ -49,7 +62,7 @@ image, and deployed to K3s with automated image updates through Keel.
 ## Stack
 
 ```text
-Astro 6
+Astro 7
 Astro Content Collections
 Marked for GitHub README rendering
 Shiki syntax highlighting
@@ -63,13 +76,13 @@ K3s + Traefik + cert-manager + Keel
 ## Local Development
 
 ```bash
-npm install
+npm ci --ignore-scripts
 npm run dev      # http://localhost:4321
 npm run build
 npm run preview
 ```
 
-The project expects Node.js `>=22.12.0`.
+The project expects Node.js `>=24.15.0`.
 
 ## Blog Posts
 
@@ -107,10 +120,49 @@ Each project detail page is generated from repository metadata and README
 content. Code blocks inside rendered README content receive the same copy-button
 treatment as blog posts.
 
-CI passes `GITHUB_TOKEN` as a Docker build argument so GitHub API rate limits are
-less restrictive during production builds. The workflow also runs daily at
-06:00 UTC, which lets newly published repositories appear without changing the
-site code.
+The Docker build receives `GITHUB_TOKEN` as a BuildKit secret for the static
+build only. A daily rebuild at 06:00 UTC refreshes the project list. CI fails
+if it cannot retrieve the repository list. README HTML is sanitized before
+rendering.
+
+## Analytics
+
+To enable Google Analytics, set the repository Actions **variable**
+`PUBLIC_GA_ID` to the web stream's public measurement ID (G- followed by
+letters and digits). Run **Portfolio CI** on main to rebuild. Leaving the
+variable empty disables the prompt and tracking. Only the production domains
+load the tag, after opt-in. Visitors can change their choice in the footer
+under **Cookie settings**. Check Realtime in GA4 after accepting on the live site.
+
+## Quality and security
+
+Run the following after installing dependencies with Node 24.
+
+```bash
+npm run check
+npm test
+npm audit --audit-level=moderate
+npm run build
+npm run test:site
+```
+
+Astro checks templates and types. Oxlint checks application and test code.
+Vitest enforces 85% for each of lines, branches, functions and statements
+across application TypeScript, including the RSS endpoint. Astro templates
+are checked separately against generated HTML, RSS, sitemap and assets.
+The CI job summary shows actual coverage and the coverage artifact contains LCOV.
+
+[SonarQube Cloud](https://sonarcloud.io/dashboard?id=cagatayuresin_portfolio)
+uses Automatic Analysis. Publication waits for its successful GitHub check
+on the exact main commit. Coverage stays in GitHub Actions. CodeQL uses
+GitHub's extended default setup. Dependabot monitors npm, Actions and Docker.
+See [SECURITY.md](SECURITY.md) for private reports.
+
+Trivy checks the source tree and final image for high and critical findings.
+The image must pass Nginx and HTTP checks before a separate job can push
+that same image to GHCR. Pull requests never publish. The npm overrides
+keep SVGO's CSS parser and selector dependencies on patched versions until
+SVGO updates its own requirements.
 
 ## CV Skills and Icons
 
@@ -154,7 +206,7 @@ Build and test the container locally:
 
 ```bash
 docker build -t portfolio:test .
-docker run -p 8080:80 portfolio:test
+docker run --rm -p 127.0.0.1:8080:80 portfolio:test
 ```
 
 Open `http://localhost:8080`.
